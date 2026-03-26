@@ -1,6 +1,8 @@
 package com.knowledgeflow.usermanagement.service.impl;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalUnit;
 import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -11,6 +13,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.knowledgeflow.common.dto.JwtUserDto;
+import com.knowledgeflow.common.exception.BusinessException;
+import com.knowledgeflow.common.util.JWTUtil;
 import com.knowledgeflow.usermanagement.config.SecurityProperties;
 import com.knowledgeflow.usermanagement.dto.CreateUserRequest;
 import com.knowledgeflow.usermanagement.dto.CreateUserResponse;
@@ -18,7 +23,6 @@ import com.knowledgeflow.usermanagement.dto.LoginRequest;
 import com.knowledgeflow.usermanagement.dto.TokenResponse;
 import com.knowledgeflow.usermanagement.entity.FlowForgeUser;
 import com.knowledgeflow.usermanagement.entity.RefreshToken;
-import com.knowledgeflow.usermanagement.exception.BusinessException;
 import com.knowledgeflow.usermanagement.mapper.UserMapper;
 import com.knowledgeflow.usermanagement.repo.FlowForgeUserRepo;
 import com.knowledgeflow.usermanagement.repo.FlowForgeUserTypeRepo;
@@ -26,7 +30,6 @@ import com.knowledgeflow.usermanagement.repo.RefreshTokenRepository;
 import com.knowledgeflow.usermanagement.service.AuthService;
 import com.knowledgeflow.usermanagement.service.RefreshTokenService;
 import com.knowledgeflow.usermanagement.util.HashUtility;
-import com.knowledgeflow.usermanagement.util.JWTUtil;
 
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -69,13 +72,23 @@ public class AuthServiceImpl implements AuthService{
 		UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(loginRequest.getUsername(), loginRequest.getPassword());
 		Authentication authResult = authenticationManager.authenticate(authToken);
 		if(authResult.isAuthenticated()) {
-			String accessToken = jwtUtil.generateToken(authResult.getName(), securityProperties.getAccessTokenExpirationMinutes());
-			String refreshToken = jwtUtil.generateToken(authResult.getName(), securityProperties.getRefreshTokenExpirationDays()*24*60);
+			FlowForgeUser principal =
+		            (FlowForgeUser) authResult.getPrincipal();
+			JwtUserDto jwtUser = JwtUserDto.builder()
+		            .userId(principal.getId().toString())
+		            .username(principal.getUsername())
+		            .firstName(principal.getFirstName())
+		            .roles(null)
+		            .build();
+			Instant accessTokenExpiritionTime = Instant.now().plus(securityProperties.getAccessTokenExpirationMinutes(),ChronoUnit.MINUTES );
+			String accessToken = jwtUtil.generateToken(jwtUser, securityProperties.getAccessTokenExpirationMinutes());
+			String refreshToken = jwtUtil.generateToken(jwtUser, securityProperties.getRefreshTokenExpirationDays()*24*60);
 			FlowForgeUser user = (FlowForgeUser)authResult.getPrincipal();
 			refreshTokenService.saveRefreshToken(user.getId(), null, refreshToken);
 			TokenResponse tokenResponse = new TokenResponse();
 			tokenResponse.setAccessToken(accessToken);
 			tokenResponse.setRefreshToken(refreshToken);
+			tokenResponse.setAccessTokenExpirationTime(accessTokenExpiritionTime);
 			return tokenResponse;
 		}
 		throw new BusinessException(403,"Invalid userId or password");
@@ -98,7 +111,13 @@ public class AuthServiceImpl implements AuthService{
 			Optional<FlowForgeUser> userOptional = flowForgeUserRepo.findById(session.getUserId());
 			if(userOptional.isPresent()) {
 				FlowForgeUser user = userOptional.get();
-			String newToken = jwtUtil.generateToken(user.getUsername(), securityProperties.getAccessTokenExpirationMinutes());
+				JwtUserDto jwtUser = JwtUserDto.builder()
+			            .userId(user.getId().toString())
+			            .username(user.getUsername())
+			            .firstName(user.getFirstName())
+			            .roles(null)
+			            .build();
+			String newToken = jwtUtil.generateToken(jwtUser, securityProperties.getAccessTokenExpirationMinutes());
 			session.setLastUsed(Instant.now());
 			refreshTokenRepository.save(session);
 			TokenResponse tokenResponse = new TokenResponse();

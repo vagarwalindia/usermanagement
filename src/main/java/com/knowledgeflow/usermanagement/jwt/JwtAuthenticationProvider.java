@@ -9,7 +9,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
-import com.knowledgeflow.usermanagement.util.JWTUtil;
+import com.knowledgeflow.common.dto.JwtUserDto;
+import com.knowledgeflow.common.util.JWTUtil;
 import com.knowledgeflow.usermanagement.util.JwtAuthenticationToken;
 
 public class JwtAuthenticationProvider implements AuthenticationProvider{
@@ -26,11 +27,11 @@ public class JwtAuthenticationProvider implements AuthenticationProvider{
 	@Override
 	public @Nullable Authentication authenticate(Authentication authentication) throws AuthenticationException {
 		String token = ((JwtAuthenticationToken) authentication).getToken();
-		String username = jwtUtil.validateAndExtractUsername(token);
+		JwtUserDto username = jwtUtil.validateAndExtractUsername(token);
 		if (username==null) {
 			throw new BadCredentialsException("Invalid JWT Token");
 		}
-		UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+		UserDetails userDetails = userDetailsService.loadUserByUsername(username.getUsername());
 		return new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
 	}
 

@@ -1,14 +1,15 @@
 package com.knowledgeflow.usermanagement.filter;
 
 import java.io.IOException;
+import java.util.List;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.knowledgeflow.usermanagement.util.JWTUtil;
+import com.knowledgeflow.common.dto.JwtUserDto;
+import com.knowledgeflow.common.util.JWTUtil;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,21 +20,22 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class JWTValidationFilter extends OncePerRequestFilter{
 	private final JWTUtil jwtUtil;
-    private final UserDetailsService userDetailsService;
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
 			throws ServletException, IOException {
 		String token = extractJWTFromRequest(request);
         if (token != null) {
-            String username = jwtUtil.validateAndExtractUsername(token);
-            UserDetails user =
-                    userDetailsService.loadUserByUsername(username);
+        	JwtUserDto userDTo = jwtUtil.validateAndExtractUsername(token);
+        	List<SimpleGrantedAuthority> authorities =
+        			userDTo.getRoles().stream()
+        	                .map(SimpleGrantedAuthority::new)
+        	                .toList();
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(
-                            user,
+                    		userDTo,
                             null,
-                            user.getAuthorities());
+                            authorities);
             SecurityContextHolder.getContext()
                     .setAuthentication(authentication);
         }

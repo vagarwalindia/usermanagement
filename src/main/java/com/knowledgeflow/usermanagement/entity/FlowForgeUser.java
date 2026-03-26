@@ -1,19 +1,24 @@
 package com.knowledgeflow.usermanagement.entity;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import com.knowledgeflow.usermanagement.base.entity.BaseEntity;
+import com.knowledgeflow.common.base.entity.BaseEntity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -47,9 +52,15 @@ public class FlowForgeUser extends BaseEntity implements UserDetails{
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_type", nullable = false)
     private FlowForgeUserType role;
+	@OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+	private List<UserPermission> permissions = new ArrayList<UserPermission>();
+
 	@Override
 	public Collection<? extends GrantedAuthority> getAuthorities() {
-		return List.of(new SimpleGrantedAuthority(role.getName()));
+		Set<GrantedAuthority> authorities = new HashSet<GrantedAuthority>();
+		authorities.add(new SimpleGrantedAuthority(role.getName()));
+		permissions.forEach(permission -> authorities.add(new SimpleGrantedAuthority(permission.getName())));
+		return authorities;
 	}
 	@Override
 	public String getUsername() {

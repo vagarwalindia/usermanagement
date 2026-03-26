@@ -1,6 +1,6 @@
 package com.knowledgeflow.usermanagement.entity;
 
-import com.knowledgeflow.usermanagement.base.entity.BaseEntity;
+import com.knowledgeflow.common.base.entity.BaseEntity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

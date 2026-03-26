@@ -8,8 +8,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.knowledgeflow.common.dto.JwtUserDto;
+import com.knowledgeflow.common.util.JWTUtil;
 import com.knowledgeflow.usermanagement.dto.LoginRequest;
-import com.knowledgeflow.usermanagement.util.JWTUtil;
+import com.knowledgeflow.usermanagement.entity.FlowForgeUser;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -39,9 +41,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
 		Authentication authResult = authenticationManager.authenticate(authToken);
 		
 		if(authResult.isAuthenticated()) {
-			String token = jwtUtil.generateToken(authResult.getName(), 5);
+			FlowForgeUser principal =
+		            (FlowForgeUser) authResult.getPrincipal();
+			JwtUserDto jwtUser = JwtUserDto.builder()
+		            .userId(principal.getId().toString())
+		            .username(principal.getUsername())
+		            .firstName(principal.getFirstName())
+		            .roles(null)
+		            .build();
+			String token = jwtUtil.generateToken(jwtUser, 5);
 			response.setHeader("Authorization", "Bearer "+token);
-			String refreshToken = jwtUtil.generateToken(authResult.getName(), 7*24*60);
+			String refreshToken = jwtUtil.generateToken(jwtUser, 7*24*60);
 			Cookie refreshCookie = new Cookie("refreshToken", refreshToken);
 			refreshCookie.setHttpOnly(true);
 			refreshCookie.setSecure(true);

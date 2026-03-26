@@ -23,5 +23,28 @@ logging:
     root: ERROR
 security:
   refresh-token-expiration-days: 7
-  access-token-expiration-minutes: 15
+  access-token-expiration-minutes: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+  instance:
+    lease-renewal-interval-in-seconds: 30
+    lease-expiration-duration-in-seconds: 50
+jwt:
+  secret: dGhpc0lzQVNlY3VyZVRlc3RLZXlGb3JKV1RUb2tlbkdlbmVyYXRpb24xMjM0NTY=
+internal:
+  secret-key: 11217b83-b544-4492-b84c-f7a78221102f
     

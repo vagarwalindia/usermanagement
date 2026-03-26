@@ -6,7 +6,9 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.knowledgeflow.usermanagement.util.JWTUtil;
+import com.knowledgeflow.common.dto.JwtUserDto;
+import com.knowledgeflow.common.util.JWTUtil;
+import com.knowledgeflow.usermanagement.entity.FlowForgeUser;
 import com.knowledgeflow.usermanagement.util.JwtAuthenticationToken;
 
 import jakarta.servlet.FilterChain;
@@ -38,7 +40,15 @@ public class JwtRefreshFilter extends OncePerRequestFilter{
 		JwtAuthenticationToken authenticationToken = new JwtAuthenticationToken(refreshToken);
 		Authentication authResult = authenticationManager.authenticate(authenticationToken);
 		if(authResult.isAuthenticated()) {
-			String newToken = jwtUtil.generateToken(refreshToken, 15);
+			FlowForgeUser principal =
+		            (FlowForgeUser) authResult.getPrincipal();
+			JwtUserDto jwtUser = JwtUserDto.builder()
+		            .userId(principal.getId().toString())
+		            .username(principal.getUsername())
+		            .firstName(principal.getFirstName())
+		            .roles(null)
+		            .build();
+			String newToken = jwtUtil.generateToken(jwtUser, 15);
 			response.setHeader("Autorization", "Bearer "+newToken);
 		}
 		
